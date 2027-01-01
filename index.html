@@ -1,0 +1,312 @@
+```html
+<!DOCTYPE html>
+<html lang="ja" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PourFlow - ハンドドリップ・タイマー＆計算機</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F7F3EB',
+                            200: '#EDE5D8',
+                            300: '#DFD2BE',
+                        },
+                        espresso: {
+                            400: '#9A7B64',
+                            500: '#7B5B44',
+                            600: '#5E4230',
+                            700: '#462F21',
+                            800: '#322016',
+                            900: '#21140E',
+                        },
+                        amberGold: {
+                            400: '#FBBF24',
+                            500: '#D97706',
+                            600: '#B45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #D97706;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            border: 2px solid #FDFBF7;
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-cream-50 text-espresso-900 dark:bg-espresso-900 dark:text-cream-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amberGold-500 selection:text-white">
+
+    <!-- Header (Clean Single Row) -->
+    <header class="w-full max-w-2xl mx-auto px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-espresso-700 dark:bg-amberGold-600 text-cream-50 flex items-center justify-center shadow-sm shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16l-2 9H6L4 5zM7 14l1 5h8l1-5M9 19h6M12 2v3" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-lg font-bold tracking-tight leading-none truncate">PourFlow</h1>
+                <p class="text-[11px] text-espresso-500 dark:text-cream-300 mt-0.5 truncate">ハンドドリップ・タイマー＆計算機</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" type="button" class="p-2.5 rounded-xl bg-cream-200/80 dark:bg-espresso-800 hover:bg-cream-300 dark:hover:bg-espresso-700 transition-colors flex items-center gap-1.5 text-xs font-bold" aria-label="通知音切り替え" title="ステップ通知音ON/OFF">
+                <svg id="soundIconOn" class="w-4 h-4 text-amberGold-600 dark:text-amberGold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="soundIconOff" class="w-4 h-4 text-espresso-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+                <span id="soundLabel">音 ON</span>
+            </button>
+
+            <!-- Dark Mode Toggle Button -->
+            <button id="themeToggleBtn" type="button" class="p-2.5 rounded-xl bg-cream-200/80 dark:bg-espresso-800 hover:bg-cream-300 dark:hover:bg-espresso-700 transition-colors" aria-label="テーマ切り替え" title="ライト/ダークモード切替">
+                <svg class="w-4 h-4 hidden dark:block text-amberGold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <svg class="w-4 h-4 block dark:hidden text-espresso-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-espresso-800 text-cream-50 dark:bg-amberGold-600 px-5 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-bold opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
+        メッセージ
+    </div>
+
+    <!-- Main Content (with generous bottom padding for fixed control bar) -->
+    <main class="w-full max-w-2xl mx-auto px-4 pb-28 flex-1 flex flex-col gap-4">
+
+        <!-- 1. Main Timer & Current Target Card (Clean vertical flow, NO absolute overlap) -->
+        <section class="bg-white dark:bg-espresso-800 rounded-3xl p-4 sm:p-6 shadow-sm border border-cream-200 dark:border-espresso-700 flex flex-col gap-4">
+
+            <!-- Status & Countdown Row -->
+            <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cream-200 text-espresso-800 dark:bg-espresso-700 dark:text-amberGold-400">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-espresso-400 shrink-0"></span>
+                    <span id="currentPhaseName">準備完了</span>
+                </span>
+                <span id="nextCountdown" class="text-xs font-mono font-bold text-espresso-500 dark:text-cream-300 tabular-nums">
+                    全5ステップ
+                </span>
+            </div>
+
+            <!-- Centered Elapsed Timer -->
+            <div class="bg-cream-100/80 dark:bg-espresso-900/60 rounded-2xl py-5 px-4 border border-cream-200/80 dark:border-espresso-700 flex flex-col items-center justify-center text-center">
+                <span class="text-xs font-bold text-espresso-500 dark:text-cream-300">経過時間</span>
+                <div id="timerDisplay" class="text-5xl sm:text-6xl font-mono font-bold text-espresso-900 dark:text-cream-50 mt-1.5 leading-none tracking-tight tabular-nums">
+                    00:00
+                </div>
+                <div class="flex items-center justify-center gap-3 mt-2.5 text-xs font-mono text-espresso-500 dark:text-cream-300 tabular-nums">
+                    <span>目安 <strong id="totalTimeTarget" class="text-espresso-800 dark:text-cream-100">03:00</strong></span>
+                    <span class="text-cream-300 dark:text-espresso-600">|</span>
+                    <span>総量 <strong id="liveTotalWater" class="text-amberGold-600 dark:text-amberGold-400">300</strong> ml</span>
+                </div>
+            </div>
+
+            <!-- Overall Progress Bar -->
+            <div class="flex flex-col gap-1">
+                <div class="w-full h-2 bg-cream-200 dark:bg-espresso-700 rounded-full overflow-hidden">
+                    <div id="overallProgressBar" class="h-full bg-espresso-600 dark:bg-amberGold-400 rounded-full transition-all duration-100 ease-linear" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Highlighted "Current Target" Box -->
+            <div class="bg-amberGold-500/10 dark:bg-amberGold-500/15 border-2 border-amberGold-500/40 dark:border-amberGold-500/50 rounded-2xl p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-amberGold-600 dark:text-amberGold-400">
+                        現在の目標：<span id="targetStepName">蒸らし</span>
+                    </span>
+                    <span id="stepPourDiff" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amberGold-500 text-white tabular-nums shrink-0">
+                        +50 ml
+                    </span>
+                </div>
+
+                <!-- Main Target Headline -->
+                <div class="flex items-baseline flex-wrap justify-center gap-x-2 gap-y-1 py-0.5 text-center">
+                    <span id="stepEndTimeLabel" class="font-mono text-3xl sm:text-4xl font-bold text-espresso-900 dark:text-cream-50 tabular-nums leading-none">0:35</span>
+                    <span class="text-sm sm:text-base font-bold text-espresso-700 dark:text-cream-200">までに</span>
+                    <span id="stepTargetWaterLabel" class="font-mono text-3xl sm:text-4xl font-bold text-amberGold-600 dark:text-amberGold-400 tabular-nums leading-none">50</span>
+                    <span class="text-sm sm:text-base font-bold text-amberGold-600 dark:text-amberGold-400">ml</span>
+                </div>
+
+                <!-- Step Progress Bar -->
+                <div class="w-full h-2.5 bg-cream-200 dark:bg-espresso-700 rounded-full overflow-hidden">
+                    <div id="stepProgressBar" class="h-full bg-amberGold-500 rounded-full transition-all duration-100 ease-linear" style="width: 0%;"></div>
+                </div>
+
+                <!-- Next Step Preview (Single line) -->
+                <div class="pt-2 border-t border-amberGold-500/20 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-espresso-500 dark:text-cream-300 shrink-0">次のステップ</span>
+                    <span id="nextStepPreviewText" class="font-mono font-semibold text-espresso-800 dark:text-cream-100 tabular-nums truncate">
+                        0:35〜 1:10 までに 150 ml
+                    </span>
+                </div>
+            </div>
+
+            <!-- Live Guide Message -->
+            <div class="bg-cream-100/80 dark:bg-espresso-900/50 rounded-2xl px-4 py-3 text-center border border-cream-200/80 dark:border-espresso-700">
+                <p id="liveGuideMessage" class="text-xs sm:text-sm font-medium text-espresso-700 dark:text-cream-200 leading-relaxed">
+                    お湯を沸かし、フィルターをリンスして粉をセットしてください。
+                </p>
+            </div>
+        </section>
+
+        <!-- 2. Settings Card -->
+        <section class="bg-white dark:bg-espresso-800 rounded-3xl p-4 sm:p-6 shadow-sm border border-cream-200 dark:border-espresso-700 flex flex-col gap-5">
+            <h2 class="text-sm font-bold text-espresso-900 dark:text-cream-50">レシピ・豆の量の設定</h2>
+
+            <!-- Recipe Tabs -->
+            <div class="grid grid-cols-3 gap-1.5 bg-cream-100 dark:bg-espresso-900 p-1.5 rounded-2xl">
+                <button type="button" data-recipe="standard" class="recipe-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-espresso-700 text-espresso-900 dark:text-cream-50 shadow-sm">
+                    スタンダード
+                </button>
+                <button type="button" data-recipe="fourSix" class="recipe-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-espresso-500 dark:text-cream-300 hover:text-espresso-800 dark:hover:text-white">
+                    4:6メソッド
+                </button>
+                <button type="button" data-recipe="iced" class="recipe-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-espresso-500 dark:text-cream-300 hover:text-espresso-800 dark:hover:text-white">
+                    急冷式アイス
+                </button>
+            </div>
+
+            <!-- Bean Dose Control -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="beanInput" class="text-sm font-bold text-espresso-800 dark:text-cream-100">珈琲豆の量</label>
+                    <div class="flex items-center gap-1.5">
+                        <button id="beanMinusBtn" type="button" class="w-9 h-9 rounded-xl bg-cream-200 hover:bg-cream-300 active:scale-95 dark:bg-espresso-700 dark:hover:bg-espresso-600 text-espresso-900 dark:text-cream-100 font-bold text-lg flex items-center justify-center transition-all" aria-label="豆の量を1g減らす">−</button>
+                        <input id="beanInput" type="number" min="10" max="40" step="1" value="20"
+                            class="w-16 text-right font-mono font-bold text-base bg-cream-100 dark:bg-espresso-900 border border-cream-300 dark:border-espresso-600 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-amberGold-500 tabular-nums">
+                        <span class="text-sm font-bold text-espresso-500 dark:text-cream-300">g</span>
+                        <button id="beanPlusBtn" type="button" class="w-9 h-9 rounded-xl bg-cream-200 hover:bg-cream-300 active:scale-95 dark:bg-espresso-700 dark:hover:bg-espresso-600 text-espresso-900 dark:text-cream-100 font-bold text-lg flex items-center justify-center transition-all" aria-label="豆の量を1g増やす">＋</button>
+                    </div>
+                </div>
+                <input id="beanSlider" type="range" min="10" max="40" step="1" value="20"
+                    class="w-full bg-cream-200 dark:bg-espresso-700 rounded-full h-2">
+                <div class="flex justify-between text-[11px] font-mono text-espresso-400 dark:text-cream-300">
+                    <span>10g (1杯弱)</span>
+                    <span>20g (標準)</span>
+                    <span>40g (約3杯)</span>
+                </div>
+            </div>
+
+            <!-- Water Ratio Control -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="ratioSlider" class="text-sm font-bold text-espresso-800 dark:text-cream-100">お湯の比率 (粉 : 湯)</label>
+                    <span id="ratioDisplay" class="font-mono font-bold text-sm px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-espresso-900 text-amberGold-600 dark:text-amberGold-400 tabular-nums">
+                        1 : 15
+                    </span>
+                </div>
+                <input id="ratioSlider" type="range" min="12" max="18" step="1" value="15"
+                    class="w-full bg-cream-200 dark:bg-espresso-700 rounded-full h-2">
+                <div class="flex justify-between text-[11px] text-espresso-400 dark:text-cream-300">
+                    <span>1:12 (濃厚)</span>
+                    <span>1:15 (標準)</span>
+                    <span>1:18 (スッキリ)</span>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-cream-100 dark:bg-espresso-900/60 rounded-2xl p-3.5">
+                    <div class="text-xs text-espresso-500 dark:text-cream-300 font-medium" id="summaryWaterLabel">総湯量目安</div>
+                    <div class="flex items-baseline gap-1 mt-1">
+                        <span id="summaryTotalWater" class="text-2xl font-mono font-bold text-espresso-900 dark:text-cream-50 tabular-nums">300</span>
+                        <span class="text-xs font-bold text-espresso-500 dark:text-cream-300">ml</span>
+                    </div>
+                </div>
+                <div class="bg-cream-100 dark:bg-espresso-900/60 rounded-2xl p-3.5">
+                    <div class="text-xs text-espresso-500 dark:text-cream-300 font-medium">目安抽出時間</div>
+                    <div class="flex items-baseline gap-1 mt-1">
+                        <span id="summaryTotalTime" class="text-2xl font-mono font-bold text-espresso-900 dark:text-cream-50 tabular-nums">03:00</span>
+                    </div>
+                </div>
+                <!-- Ice Info (Only shown in Iced mode) -->
+                <div id="iceInfoCard" class="col-span-2 hidden bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">🧊</span>
+                        <div>
+                            <div class="text-xs font-bold text-sky-800 dark:text-sky-200">サーバーに入れる氷の量</div>
+                            <div class="text-[11px] text-sky-600 dark:text-sky-300">急冷用（総量の約40%）</div>
+                        </div>
+                    </div>
+                    <div class="font-mono font-bold text-xl text-sky-900 dark:text-sky-100 tabular-nums">
+                        <span id="summaryIceAmount">120</span> <span class="text-xs font-normal">g</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recipe Description -->
+            <p id="recipeDesc" class="text-xs text-espresso-500 dark:text-cream-300 bg-cream-100/70 dark:bg-espresso-900/50 rounded-xl p-3 leading-relaxed">
+                蒸らしと3回の注湯で構成された、バランスが良く失敗の少ない標準的なハンドドリップレシピです。
+            </p>
+        </section>
+
+        <!-- 3. All Steps List Card -->
+        <section class="bg-white dark:bg-espresso-800 rounded-3xl p-4 sm:p-6 shadow-sm border border-cream-200 dark:border-espresso-700">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-espresso-900 dark:text-cream-50">注湯ステップ一覧</h2>
+                <span class="text-[11px] font-medium text-espresso-500 dark:text-cream-300">自動でハイライト移動</span>
+            </div>
+            <div id="stepsList" class="flex flex-col gap-2.5">
+                <!-- Steps dynamically rendered here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Fixed Bottom Control Bar (Always visible & tappable from any scroll position) -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-cream-50/95 dark:bg-espresso-900/95 backdrop-blur-md border-t border-cream-200 dark:border-espresso-700 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div class="w-full max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+            <button id="startPauseBtn" type="button" class="flex-1 bg-espresso-700 hover:bg-espresso-600 active:scale-[0.98] dark:bg-amberGold-600 dark:hover:bg-amberGold-500 text-cream-50 font-bold text-base py-3.5 px-5 rounded-2xl shadow-md transition-all flex items-center justify-center gap-2">
+                <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+     
